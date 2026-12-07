@@ -1,4 +1,5 @@
 import { Component, Suspense, useEffect, useMemo } from 'react'
+import { useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { InstancedMesh } from 'three'
 import { FallbackEntrance, FallbackInterior } from './Fallback.jsx'
@@ -6,13 +7,28 @@ import { FallbackEntrance, FallbackInterior } from './Fallback.jsx'
 const url = (name) => `${import.meta.env.BASE_URL}models/${name}.glb`
 
 // Collapse repeated pillars, lamps and garlands into one draw call each.
-function instance(source, shadows) {
+function instance(source, shadows, maxAniso) {
   const root = source.clone(true)
   root.updateMatrixWorld(true)
   const groups = new Map()
   root.traverse((o) => {
     if (!o.isMesh) return
     o.castShadow = o.receiveShadow = shadows
+    const mat = o.material
+    if (mat) {
+      for (const tex of [mat.map, mat.normalMap, mat.roughnessMap, mat.aoMap]) {
+        if (tex && tex.anisotropy < maxAniso) {
+          tex.anisotropy = maxAniso
+          tex.needsUpdate = true
+        }
+      }
+      if (mat.name === 'kolam') {
+        o.castShadow = false
+        mat.depthWrite = false
+        mat.polygonOffset = true
+        mat.polygonOffsetFactor = -2
+      }
+    }
     // Door leaves move, and compression can leave both sharing geometry: never batch them.
     for (let p = o; p; p = p.parent) if (p.name === 'DoorL' || p.name === 'DoorR') return
     const key = o.geometry.uuid + o.material.uuid
@@ -32,10 +48,17 @@ function instance(source, shadows) {
 
 function Model({ name, shadows, doors, onReady }) {
   const { scene } = useGLTF(url(name), false, true)
-  const root = useMemo(() => instance(scene, shadows), [scene, shadows])
+  const gl = useThree((s) => s.gl)
+  const maxAniso = useMemo(() => Math.min(8, gl.capabilities.getMaxAnisotropy()), [gl])
+  const root = useMemo(() => instance(scene, shadows, maxAniso), [scene, shadows, maxAniso])
   useEffect(() => {
     if (doors) doors.current = [root.getObjectByName('DoorL'), root.getObjectByName('DoorR')]
     onReady?.()
+    return () => {
+      root.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose()
+      })
+    }
   }, [root, doors, onReady])
   return <primitive object={root} />
 }

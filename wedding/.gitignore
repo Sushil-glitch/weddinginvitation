@@ -1,3 +1,5 @@
 node_modules
 dist
 *.blend1
+blender/tex
+__pycache__/

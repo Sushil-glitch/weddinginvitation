@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Environment, Lightformer } from '@react-three/drei'
 import { useVelocity } from 'motion/react'
-import { DoubleSide, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three'
+import { ACESFilmicToneMapping, DoubleSide, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three'
 import { Entrance, Interior } from './Models.jsx'
 import { cameraState } from './path.js'
 
@@ -56,18 +57,44 @@ function CameraRig({ progress, doors, light }) {
   return null
 }
 
+function TempleEnvironment() {
+  return (
+    <Environment resolution={256} frames={1} environmentIntensity={0.65}>
+      {/* Warm late-afternoon South Indian sky dome */}
+      <Lightformer form="rect" intensity={1.5} color="#fff2da" scale={[40, 40, 1]} position={[0, 18, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      {/* Golden sun key disc for brass, gold and bevel highlights */}
+      <Lightformer form="circle" intensity={3.8} color="#ffdfad" scale={10} position={[14, 20, 18]} target={[0, 2, 0]} />
+      {/* Warm horizon bounce */}
+      <Lightformer form="rect" intensity={0.9} color="#ebd0ab" scale={[50, 12, 1]} position={[0, 4, -30]} />
+      {/* Sandstone / terracotta ground bounce */}
+      <Lightformer form="rect" intensity={0.85} color="#8a5a3a" scale={[50, 50, 1]} position={[0, -6, 0]} rotation={[-Math.PI / 2, 0, 0]} />
+    </Environment>
+  )
+}
+
 function Lights({ light, shadows }) {
+  const lampRefs = useRef([])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    lampRefs.current.forEach((l, i) => {
+      if (!l) return
+      const base = i === 2 ? 18 : 16
+      l.intensity = base + Math.sin(t * 5.2 + i * 1.9) * 1.1 + Math.sin(t * 11.3 + i) * 0.45
+    })
+  })
   return (
     <>
-      <hemisphereLight args={['#fff4df', '#8a5a3c', 1.25]} />
+      <hemisphereLight args={['#fff2dc', '#8a5f42', 0.72]} />
       <directionalLight
-        ref={light} color="#ffdca8" intensity={2.1} castShadow={shadows}
-        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
+        ref={light} color="#ffe0b2" intensity={2.35} castShadow={shadows}
+        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.03}
         shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={28} shadow-camera-bottom={-22} shadow-camera-far={90}
       />
-      {/* Lamp glow inside the corridor and around the mandap. */}
-      {[-9, -23].map((z) => <pointLight key={z} position={[0, 4.4, z]} color="#ffb968" intensity={22} distance={17} />)}
-      <pointLight position={[0, 2.4, -49.6]} color="#ffad55" intensity={18} distance={13} />
+      {/* Warm oil-lamp glow inside the corridor and around the mandap / homa kundam. */}
+      {[-9, -23].map((z, i) => (
+        <pointLight key={z} ref={(el) => (lampRefs.current[i] = el)} position={[0, 4.4, z]} color="#ffb866" intensity={16} distance={18} decay={2} />
+      ))}
+      <pointLight ref={(el) => (lampRefs.current[2] = el)} position={[0, 2.2, -50.6]} color="#ffab4e" intensity={18} distance={15} decay={2} />
     </>
   )
 }
@@ -93,8 +120,8 @@ function Petals({ count }) {
   })
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false}>
-      <circleGeometry args={[0.065, 6]} />
-      <meshStandardMaterial color="#f0b24a" side={DoubleSide} roughness={0.8} />
+      <circleGeometry args={[0.06, 6]} />
+      <meshStandardMaterial color="#e8a43e" side={DoubleSide} roughness={0.75} />
     </instancedMesh>
   )
 }
@@ -127,13 +154,20 @@ export default function Scene({ progress, small, onReady, onLost }) {
     <Canvas
       aria-hidden="true"
       dpr={[1, small ? 1.4 : 1.75]}
-      shadows={shadows ? 'percentage' : false}
+      shadows={shadows}
       camera={{ fov: 46, near: 0.1, far: 220, position: [0, 4.2, 38] }}
-      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+      gl={{
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance',
+        toneMapping: ACESFilmicToneMapping,
+        toneMappingExposure: 1.02,
+      }}
       resize={{ scroll: false, offsetSize: true }}
       style={{ pointerEvents: 'none' }}
     >
-      <fog attach="fog" args={['#efd9b8', 38, 115]} />
+      <fog attach="fog" args={['#ead2b0', 42, 120]} />
+      <TempleEnvironment />
       <Lights light={light} shadows={shadows} />
       <CameraRig progress={progress} doors={doors} light={light} />
       <Entrance doors={doors} shadows={shadows} onReady={ready} />

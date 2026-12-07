@@ -18,7 +18,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; text-wrap: balanc
 .journey { height: 800vh; position: relative; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--color-ivory); }
 .layer { position: absolute; inset: 0; pointer-events: none; }
-.sky { background: linear-gradient(#e9cfa8 0%, #f1dcbb 45%, #f6e8ce 70%, #f8f2e7 100%); }
+.sky { background: linear-gradient(#dfb988 0%, #edd1a9 42%, #f5e5cb 72%, #f8f2e7 100%); }
 
 .frame { position: absolute; inset: 14px; border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent); }
 .frame::after { content: ''; position: absolute; inset: 5px; border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent); }
