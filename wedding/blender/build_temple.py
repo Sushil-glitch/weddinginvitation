@@ -30,22 +30,24 @@ def srgb(h):
 # PBR material definitions:
 # name: (hex, roughness, metallic, emit, tex_prefix, tint_mix, uv_scale)
 PALETTE = {
-    "stone":       ("C9A67D", .88, 0.0, 0.0, "stone",   0.30, 0.35),
-    "stone_light": ("DFC6A1", .84, 0.0, 0.0, "stone",   0.48, 0.35),
-    "stone_dark":  ("967252", .92, 0.0, 0.0, "stone",   0.52, 0.35),
-    "floor":       ("B89874", .72, 0.0, 0.0, "floor",   0.25, 0.28),
-    "ivory":       ("F0E5D1", .78, 0.0, 0.0, "plaster", 1.00, 0.45),
-    "maroon":      ("681E2B", .66, 0.0, 0.0, "plaster", 1.00, 0.45),
-    "terracotta":  ("A6553E", .78, 0.0, 0.0, "plaster", 1.00, 0.45),
-    "sage":        ("697C63", .82, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "stone":       ("C9A67D", .90, 0.0, 0.0, "stone",   0.35, 0.35),
+    "stone_light": ("DFC6A1", .86, 0.0, 0.0, "stone",   0.50, 0.35),
+    "stone_dark":  ("9E7B58", .92, 0.0, 0.0, "stone",   0.52, 0.35),
+    "floor":       ("B89874", .78, 0.0, 0.0, "floor",   0.25, 0.28),
+    "ivory":       ("ECE0CA", .82, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "maroon":      ("681E2B", .68, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "terracotta":  ("943A2E", .80, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "sage":        ("3E6A65", .82, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "ochre":       ("C48E3D", .80, 0.0, 0.0, "plaster", 1.00, 0.45),
     "gold":        ("CFA252", .32, .88, 0.0, "brass",   0.35, 0.80),
-    "brass":       ("BC8D3C", .30, .92, 0.0, "brass",   0.25, 0.80),
-    "wood":        ("4A241C", .54, 0.0, 0.0, "wood",    0.25, 0.55),
-    "jasmine":     ("FBF6E9", .72, 0.0, .04, None,      0.00, 1.00),
-    "marigold":    ("DE861E", .70, 0.0, .03, None,      0.00, 1.00),
-    "rose":        ("A32439", .68, 0.0, 0.0, None,      0.00, 1.00),
-    "leaf":        ("5F8238", .48, 0.0, 0.0, "leaf",    0.15, 1.00),
-    "trunk":       ("725438", .88, 0.0, 0.0, "wood",    0.55, 0.70),
+    "brass":       ("C4923B", .30, .92, 0.0, "brass",   0.25, 0.80),
+    "wood":        ("3E1E16", .56, 0.0, 0.0, "wood",    0.35, 0.55),
+    "jasmine":     ("F6F0E2", .72, 0.0, .03, None,      0.00, 1.00),
+    "marigold":    ("E27D1A", .70, 0.0, .02, None,      0.00, 1.00),
+    "marigold_y":  ("E8B828", .70, 0.0, .02, None,      0.00, 1.00),
+    "rose":        ("A62438", .68, 0.0, 0.0, None,      0.00, 1.00),
+    "leaf":        ("4F7A32", .52, 0.0, 0.0, "leaf",    0.15, 1.00),
+    "trunk":       ("6E5035", .88, 0.0, 0.0, "wood",    0.55, 0.70),
     "flame":       ("FFB84D", .40, 0.0, 5.5, None,      0.00, 1.00),
     "kolam":       ("FFFFFF", .85, 0.0, 0.0, "kolam",   0.00, 1.00),
 }
@@ -256,7 +258,7 @@ def garland_mesh(span, sag, n=None):
         t = i / n
         x = -span / 2 + span * t
         y = -sag * 4 * t * (1 - t)
-        mat = "marigold" if (i // 4) % 2 == 0 else "jasmine"
+        mat = "marigold" if (i // 4) % 3 == 0 else ("marigold_y" if (i // 4) % 3 == 1 else "jasmine")
         m.blob(x, y + random.uniform(-.018, .018), random.uniform(-.018, .018), .095, mat)
         if i % 6 == 3:
             m.blob(x, y - .11, 0, .07, "leaf")
@@ -326,7 +328,7 @@ def kalasam(m, x, y, z, s=1.0):
 def gopuram(m, z, base_y, width, depth, tiers, tier_h):
     """Stepped Dravidian superstructure with kuta/sala shrines, pilasters and kalasams."""
     y, w, d = base_y, width, depth
-    accents = ["terracotta", "sage", "maroon", "terracotta", "sage", "maroon", "terracotta"]
+    accents = ["terracotta", "sage", "ochre", "maroon", "terracotta", "sage", "ochre"]
     for t in range(tiers):
         h = tier_h * (1 - t * .035)
         m.bevel_box(0, y, z, w, h * .16, d, "stone_dark", .03)

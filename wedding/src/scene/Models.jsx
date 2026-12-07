@@ -16,6 +16,12 @@ function instance(source, shadows, maxAniso) {
     o.castShadow = o.receiveShadow = shadows
     const mat = o.material
     if (mat) {
+      // Keep stone/plaster matte so it never reflects sky clouds like chrome; let brass/gold shine.
+      const isMetal = mat.metalness > 0.5
+      mat.envMapIntensity = isMetal ? 0.85 : 0.08
+      if (!isMetal && mat.name !== 'wood' && mat.name !== 'leaf' && mat.roughness < 0.85) {
+        mat.roughness = 0.9
+      }
       for (const tex of [mat.map, mat.normalMap, mat.roughnessMap, mat.aoMap]) {
         if (tex && tex.anisotropy < maxAniso) {
           tex.anisotropy = maxAniso

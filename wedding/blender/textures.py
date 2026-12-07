@@ -95,20 +95,25 @@ def generate_all(out_dir):
     rng = np.random.default_rng(101)
     paths = {}
 
-    # 1. Granite / Carved Temple Stone (warm sandstone-granite)
-    n1 = _fbm(S, (4, 8, 16, 32, 64), (0.35, 0.25, 0.2, 0.12, 0.08), seed=11)
-    speckle = rng.normal(0.0, 0.06, (S, S)).astype(np.float32)
-    joints = _stone_block_mask(S, rows=4, cols=2)
-    h_stone = np.clip(n1 * 0.65 + speckle * 0.25 + joints * 0.35, 0.0, 1.0)
-    # Warm granite tint variation
-    base = np.zeros((S, S, 3), dtype=np.float32)
-    base[..., 0] = 0.78 + 0.14 * n1 + speckle * 0.3 - (1 - joints) * 0.18
-    base[..., 1] = 0.64 + 0.13 * n1 + speckle * 0.28 - (1 - joints) * 0.16
-    base[..., 2] = 0.48 + 0.11 * n1 + speckle * 0.24 - (1 - joints) * 0.14
-    paths["stone_col"] = _save_img("stone_col", np.clip(base, 0, 1), out_dir, "sRGB", "jpg")
-    paths["stone_nrm"] = _save_img("stone_nrm", _height_to_normal(h_stone, 3.2), out_dir, "Non-Color", "png")
-    rough_stone = np.clip(0.76 + 0.16 * (1 - n1) + (1 - joints) * 0.14, 0.55, 0.98)
-    paths["stone_rgh"] = _save_img("stone_rgh", np.repeat(rough_stone[..., None], 3, axis=-1), out_dir, "Non-Color", "jpg")
+    # 1. Granite / Sandstone (use CC0 Poly Haven sandstone_blocks_05 if present, else procedural)
+    cc0_dir = os.path.join(out_dir, "cc0")
+    if os.path.exists(os.path.join(cc0_dir, "sandstone_blocks_05_col.jpg")):
+        paths["stone_col"] = os.path.join(cc0_dir, "sandstone_blocks_05_col.jpg")
+        paths["stone_nrm"] = os.path.join(cc0_dir, "sandstone_blocks_05_nrm.jpg")
+        paths["stone_rgh"] = os.path.join(cc0_dir, "sandstone_blocks_05_rgh.jpg")
+    else:
+        n1 = _fbm(S, (4, 8, 16, 32, 64), (0.35, 0.25, 0.2, 0.12, 0.08), seed=11)
+        speckle = rng.normal(0.0, 0.06, (S, S)).astype(np.float32)
+        joints = _stone_block_mask(S, rows=4, cols=2)
+        h_stone = np.clip(n1 * 0.65 + speckle * 0.25 + joints * 0.35, 0.0, 1.0)
+        base = np.zeros((S, S, 3), dtype=np.float32)
+        base[..., 0] = 0.78 + 0.14 * n1 + speckle * 0.3 - (1 - joints) * 0.18
+        base[..., 1] = 0.64 + 0.13 * n1 + speckle * 0.28 - (1 - joints) * 0.16
+        base[..., 2] = 0.48 + 0.11 * n1 + speckle * 0.24 - (1 - joints) * 0.14
+        paths["stone_col"] = _save_img("stone_col", np.clip(base, 0, 1), out_dir, "sRGB", "jpg")
+        paths["stone_nrm"] = _save_img("stone_nrm", _height_to_normal(h_stone, 3.2), out_dir, "Non-Color", "png")
+        rough_stone = np.clip(0.76 + 0.16 * (1 - n1) + (1 - joints) * 0.14, 0.55, 0.98)
+        paths["stone_rgh"] = _save_img("stone_rgh", np.repeat(rough_stone[..., None], 3, axis=-1), out_dir, "Non-Color", "jpg")
 
     # 2. Courtyard & Corridor Floor Slabs
     nf = _fbm(S, (4, 8, 16, 32, 64), (0.35, 0.25, 0.2, 0.12, 0.08), seed=22)
@@ -123,20 +128,25 @@ def generate_all(out_dir):
     rough_floor = np.clip(0.62 + 0.22 * (1 - nf) + (1 - f_joints) * 0.22, 0.45, 0.98)
     paths["floor_rgh"] = _save_img("floor_rgh", np.repeat(rough_floor[..., None], 3, axis=-1), out_dir, "Non-Color", "jpg")
 
-    # 3. Aged Teak Wood (door & seat)
-    nw = _fbm(S, (4, 8, 16, 32), (0.4, 0.3, 0.2, 0.1), seed=33)
-    yy, xx = np.mgrid[0:S, 0:S]
-    grain = 0.5 + 0.5 * np.sin((xx / S * 22.0 + nw * 4.5) * np.pi * 2.0)
-    fine = _fbm(S, (16, 32, 64), (0.5, 0.3, 0.2), seed=34)
-    h_wood = np.clip(grain * 0.65 + fine * 0.35, 0.0, 1.0)
-    w_col = np.zeros((S, S, 3), dtype=np.float32)
-    w_col[..., 0] = 0.24 + 0.12 * h_wood
-    w_col[..., 1] = 0.11 + 0.07 * h_wood
-    w_col[..., 2] = 0.07 + 0.04 * h_wood
-    paths["wood_col"] = _save_img("wood_col", np.clip(w_col, 0, 1), out_dir, "sRGB", "jpg")
-    paths["wood_nrm"] = _save_img("wood_nrm", _height_to_normal(h_wood, 2.2), out_dir, "Non-Color", "png")
-    rough_wood = np.clip(0.45 + 0.20 * (1 - h_wood), 0.35, 0.72)
-    paths["wood_rgh"] = _save_img("wood_rgh", np.repeat(rough_wood[..., None], 3, axis=-1), out_dir, "Non-Color", "jpg")
+    # 3. Aged Teak Wood (use CC0 Poly Haven wood_table_001 if present, else procedural)
+    if os.path.exists(os.path.join(cc0_dir, "wood_table_001_col.jpg")):
+        paths["wood_col"] = os.path.join(cc0_dir, "wood_table_001_col.jpg")
+        paths["wood_nrm"] = os.path.join(cc0_dir, "wood_table_001_nrm.jpg")
+        paths["wood_rgh"] = os.path.join(cc0_dir, "wood_table_001_rgh.jpg")
+    else:
+        nw = _fbm(S, (4, 8, 16, 32), (0.4, 0.3, 0.2, 0.1), seed=33)
+        yy, xx = np.mgrid[0:S, 0:S]
+        grain = 0.5 + 0.5 * np.sin((xx / S * 22.0 + nw * 4.5) * np.pi * 2.0)
+        fine = _fbm(S, (16, 32, 64), (0.5, 0.3, 0.2), seed=34)
+        h_wood = np.clip(grain * 0.65 + fine * 0.35, 0.0, 1.0)
+        w_col = np.zeros((S, S, 3), dtype=np.float32)
+        w_col[..., 0] = 0.24 + 0.12 * h_wood
+        w_col[..., 1] = 0.11 + 0.07 * h_wood
+        w_col[..., 2] = 0.07 + 0.04 * h_wood
+        paths["wood_col"] = _save_img("wood_col", np.clip(w_col, 0, 1), out_dir, "sRGB", "jpg")
+        paths["wood_nrm"] = _save_img("wood_nrm", _height_to_normal(h_wood, 2.2), out_dir, "Non-Color", "png")
+        rough_wood = np.clip(0.45 + 0.20 * (1 - h_wood), 0.35, 0.72)
+        paths["wood_rgh"] = _save_img("wood_rgh", np.repeat(rough_wood[..., None], 3, axis=-1), out_dir, "Non-Color", "jpg")
 
     # 4. Hammered / Brushed Brass & Antique Gold
     nb = _fbm(S, (8, 16, 32, 64), (0.35, 0.3, 0.2, 0.15), seed=44)

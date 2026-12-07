@@ -28,6 +28,12 @@ function Walkthrough({ onStatic, onFail }) {
   const track = useRef(null)
   const [ready, setReady] = useState(false)
   const [small] = useState(() => matchMedia('(max-width: 768px), (pointer: coarse)').matches)
+  const [lowPower] = useState(() =>
+    small ||
+    (typeof navigator !== 'undefined' &&
+      ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4))),
+  )
   const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] })
   const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.6, restDelta: 0.0001 })
 
@@ -48,7 +54,7 @@ function Walkthrough({ onStatic, onFail }) {
         <motion.div className="layer" style={{ y: rise }}>
           <SceneBoundary onFail={onFail}>
             <Suspense fallback={null}>
-              <Scene progress={progress} small={small} onReady={onReady} onLost={onFail} />
+              <Scene progress={progress} small={small} lowPower={lowPower} onReady={onReady} onLost={onFail} />
             </Suspense>
           </SceneBoundary>
         </motion.div>

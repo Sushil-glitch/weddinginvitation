@@ -60,7 +60,8 @@ function FinalPanel({ progress }) {
   }
   return (
     <Reveal progress={progress} range={[0.83, 0.9, 1, 1]} className="final pointer-events-auto flex flex-col">
-      <section aria-label="Wedding invitation details" className="card flex min-h-0 flex-col">
+      <section aria-label="Wedding invitation details" className="card final-card flex min-h-0 flex-col">
+        <div className="sheet-handle sm:hidden" aria-hidden="true" />
         <div role="tablist" aria-label="Details" className="grid grid-cols-4 border-b border-gold/50" onKeyDown={onKey}>
           {names.map((n) => (
             <button key={n} ref={(el) => (refs.current[n] = el)} role="tab" id={`tab-${n}`} aria-controls="tabpanel"
@@ -70,7 +71,7 @@ function FinalPanel({ progress }) {
             </button>
           ))}
         </div>
-        <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className="min-h-0 overflow-y-auto p-5">
+        <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className="min-h-0 overflow-y-auto p-6">
           <Body />
         </div>
       </section>

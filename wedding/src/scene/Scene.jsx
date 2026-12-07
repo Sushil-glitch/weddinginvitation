@@ -1,8 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer } from '@react-three/drei'
+import { Environment } from '@react-three/drei'
 import { useVelocity } from 'motion/react'
-import { ACESFilmicToneMapping, DoubleSide, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three'
+import {
+  ACESFilmicToneMapping,
+  AdditiveBlending,
+  CanvasTexture,
+  DoubleSide,
+  MathUtils,
+  Matrix4,
+  Object3D,
+  Quaternion,
+  SRGBColorSpace,
+  Vector3,
+} from 'three'
 import { Entrance, Interior } from './Models.jsx'
 import { cameraState } from './path.js'
 
@@ -49,8 +60,8 @@ function CameraRig({ progress, doors, light }) {
     const sun = light.current
     if (sun) {
       const z = MathUtils.clamp(v.pos.z - 12, -48, 2)
-      sun.position.set(14, 28, z + 22)
-      sun.target.position.set(0, 3, z)
+      sun.position.set(20, 13, z + 22)
+      sun.target.position.set(0, 2.5, z)
       sun.target.updateMatrixWorld()
     }
   })
@@ -59,16 +70,9 @@ function CameraRig({ progress, doors, light }) {
 
 function TempleEnvironment() {
   return (
-    <Environment resolution={256} frames={1} environmentIntensity={0.65}>
-      {/* Warm late-afternoon South Indian sky dome */}
-      <Lightformer form="rect" intensity={1.5} color="#fff2da" scale={[40, 40, 1]} position={[0, 18, 0]} rotation={[Math.PI / 2, 0, 0]} />
-      {/* Golden sun key disc for brass, gold and bevel highlights */}
-      <Lightformer form="circle" intensity={3.8} color="#ffdfad" scale={10} position={[14, 20, 18]} target={[0, 2, 0]} />
-      {/* Warm horizon bounce */}
-      <Lightformer form="rect" intensity={0.9} color="#ebd0ab" scale={[50, 12, 1]} position={[0, 4, -30]} />
-      {/* Sandstone / terracotta ground bounce */}
-      <Lightformer form="rect" intensity={0.85} color="#8a5a3a" scale={[50, 50, 1]} position={[0, -6, 0]} rotation={[-Math.PI / 2, 0, 0]} />
-    </Environment>
+    <Suspense fallback={null}>
+      <Environment files={`${import.meta.env.BASE_URL}env/golden_hour_1k.hdr`} environmentIntensity={0.62} />
+    </Suspense>
   )
 }
 
@@ -78,24 +82,71 @@ function Lights({ light, shadows }) {
     const t = clock.elapsedTime
     lampRefs.current.forEach((l, i) => {
       if (!l) return
-      const base = i === 2 ? 18 : 16
-      l.intensity = base + Math.sin(t * 5.2 + i * 1.9) * 1.1 + Math.sin(t * 11.3 + i) * 0.45
+      l.intensity = 24 + Math.sin(t * 5.2 + i * 1.9) * 1.3 + Math.sin(t * 11.7 + i) * 0.55
     })
   })
   return (
     <>
-      <hemisphereLight args={['#fff2dc', '#8a5f42', 0.72]} />
+      {/* Warm golden-hour sky + sandstone ground fill so no shadowed face or floor is pure black. */}
+      <ambientLight color="#ffebd2" intensity={0.35} />
+      <hemisphereLight args={['#ffe8c6', '#a87854', 1.1]} />
       <directionalLight
-        ref={light} color="#ffe0b2" intensity={2.35} castShadow={shadows}
-        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.03}
-        shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={28} shadow-camera-bottom={-22} shadow-camera-far={90}
+        ref={light} color="#ffd9a6" intensity={2.35} castShadow={shadows}
+        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
+        shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={22} shadow-camera-bottom={-18} shadow-camera-near={1} shadow-camera-far={75}
       />
-      {/* Warm oil-lamp glow inside the corridor and around the mandap / homa kundam. */}
-      {[-9, -23].map((z, i) => (
-        <pointLight key={z} ref={(el) => (lampRefs.current[i] = el)} position={[0, 4.4, z]} color="#ffb866" intensity={16} distance={18} decay={2} />
+      {/* Warm entrance fill so the carved teak doors and threshold are clearly visible. */}
+      <pointLight position={[0, 4.0, 2.8]} color="#ffd7a3" intensity={18} distance={16} decay={2} />
+      {/* Flickering oil-lamp glow along the pillared hall and around the homam fire. */}
+      {[-9, -18, -27].map((z, i) => (
+        <pointLight key={z} ref={(el) => (lampRefs.current[i] = el)} position={[0, 4.2, z]} color="#ffb661" intensity={24} distance={22} decay={2} />
       ))}
-      <pointLight ref={(el) => (lampRefs.current[2] = el)} position={[0, 2.2, -50.6]} color="#ffab4e" intensity={18} distance={15} decay={2} />
+      <pointLight ref={(el) => (lampRefs.current[3] = el)} position={[0, 2.1, -50.6]} color="#ffaa48" intensity={24} distance={16} decay={2} />
     </>
+  )
+}
+
+const FLAME_SPOTS = [
+  [-2.75, 1.62, 4.9], [2.75, 1.62, 4.9],
+  [-4.6, 1.62, 8.5], [4.6, 1.62, 8.5],
+  [-3.75, 1.62, -9.575], [3.75, 1.62, -9.575],
+  [-3.75, 1.62, -16.475], [3.75, 1.62, -16.475],
+  [-3.75, 1.62, -23.375], [3.75, 1.62, -23.375],
+  [-3.75, 1.62, -30.275], [3.75, 1.62, -30.275],
+  [-2.6, 1.62, -41], [2.6, 1.62, -41],
+  [-4.9, 1.62, -46.5], [4.9, 1.62, -46.5],
+  [-4.9, 1.62, -56], [4.9, 1.62, -56],
+  [0, 1.55, -51.2], // homam fire
+]
+
+function FlameHalos({ enabled }) {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 64
+    const ctx = c.getContext('2d')
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, 'rgba(255, 224, 150, 0.85)')
+    g.addColorStop(0.35, 'rgba(255, 168, 76, 0.32)')
+    g.addColorStop(1, 'rgba(255, 140, 40, 0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 64, 64)
+    return new CanvasTexture(c)
+  }, [])
+
+  useEffect(() => () => tex.dispose(), [tex])
+  if (!enabled) return null
+
+  return (
+    <group>
+      {FLAME_SPOTS.map((p, i) => {
+        const homam = i === FLAME_SPOTS.length - 1
+        return (
+          <sprite key={i} position={p} scale={homam ? [1.7, 1.7, 1] : [0.95, 0.95, 1]}>
+            <spriteMaterial map={tex} blending={AdditiveBlending} depthWrite={false} transparent opacity={homam ? 0.85 : 0.65} toneMapped={false} />
+          </sprite>
+        )
+      })}
+    </group>
   )
 }
 
@@ -120,7 +171,7 @@ function Petals({ count }) {
   })
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false}>
-      <circleGeometry args={[0.06, 6]} />
+      <circleGeometry args={[0.042, 6]} />
       <meshStandardMaterial color="#e8a43e" side={DoubleSide} roughness={0.75} />
     </instancedMesh>
   )
@@ -142,38 +193,40 @@ function Debug() {
   return null
 }
 
-export default function Scene({ progress, small, onReady, onLost }) {
+export default function Scene({ progress, small, lowPower = small, onReady, onLost }) {
   const doors = useRef(null)
   const light = useRef(null)
   const [entrance, setEntrance] = useState(false)
-  const shadows = !small
+  const shadows = !lowPower
   const ready = useCallback(() => { setEntrance(true); onReady?.() }, [onReady])
   const debug = new URLSearchParams(location.search).has('debug')
 
   return (
     <Canvas
       aria-hidden="true"
-      dpr={[1, small ? 1.4 : 1.75]}
+      dpr={[1, lowPower ? 1.25 : 1.75]}
       shadows={shadows}
       camera={{ fov: 46, near: 0.1, far: 220, position: [0, 4.2, 38] }}
       gl={{
         alpha: true,
         antialias: true,
         powerPreference: 'high-performance',
+        outputColorSpace: SRGBColorSpace,
         toneMapping: ACESFilmicToneMapping,
-        toneMappingExposure: 1.02,
+        toneMappingExposure: 1.15,
       }}
       resize={{ scroll: false, offsetSize: true }}
       style={{ pointerEvents: 'none' }}
     >
-      <fog attach="fog" args={['#ead2b0', 42, 120]} />
+      <fog attach="fog" args={['#f0d5b8', 36, 118]} />
       <TempleEnvironment />
       <Lights light={light} shadows={shadows} />
+      <FlameHalos enabled={!lowPower} />
       <CameraRig progress={progress} doors={doors} light={light} />
       <Entrance doors={doors} shadows={shadows} onReady={ready} />
       {/* The second model is requested only after the entrance is on screen. */}
       {entrance && <Interior shadows={shadows} />}
-      <Petals count={small ? 45 : 130} />
+      <Petals count={lowPower ? 22 : 55} />
       <ContextGuard onLost={onLost} />
       {debug && <Debug />}
     </Canvas>
