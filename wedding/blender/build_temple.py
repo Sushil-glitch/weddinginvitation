@@ -30,26 +30,26 @@ def srgb(h):
 # PBR material definitions:
 # name: (hex, roughness, metallic, emit, tex_prefix, tint_mix, uv_scale)
 PALETTE = {
-    "stone":       ("C9A67D", .90, 0.0, 0.0, "stone",   0.35, 0.35),
-    "stone_light": ("DFC6A1", .86, 0.0, 0.0, "stone",   0.50, 0.35),
-    "stone_dark":  ("9E7B58", .92, 0.0, 0.0, "stone",   0.52, 0.35),
-    "floor":       ("B89874", .78, 0.0, 0.0, "floor",   0.25, 0.28),
-    "ivory":       ("ECE0CA", .82, 0.0, 0.0, "plaster", 1.00, 0.45),
-    "maroon":      ("681E2B", .68, 0.0, 0.0, "plaster", 1.00, 0.45),
-    "terracotta":  ("943A2E", .80, 0.0, 0.0, "plaster", 1.00, 0.45),
-    "sage":        ("3E6A65", .82, 0.0, 0.0, "plaster", 1.00, 0.45),
-    "ochre":       ("C48E3D", .80, 0.0, 0.0, "plaster", 1.00, 0.45),
-    "gold":        ("CFA252", .32, .88, 0.0, "brass",   0.35, 0.80),
-    "brass":       ("C4923B", .30, .92, 0.0, "brass",   0.25, 0.80),
-    "wood":        ("3E1E16", .56, 0.0, 0.0, "wood",    0.35, 0.55),
-    "jasmine":     ("F6F0E2", .72, 0.0, .03, None,      0.00, 1.00),
-    "marigold":    ("E27D1A", .70, 0.0, .02, None,      0.00, 1.00),
-    "marigold_y":  ("E8B828", .70, 0.0, .02, None,      0.00, 1.00),
-    "rose":        ("A62438", .68, 0.0, 0.0, None,      0.00, 1.00),
-    "leaf":        ("4F7A32", .52, 0.0, 0.0, "leaf",    0.15, 1.00),
-    "trunk":       ("6E5035", .88, 0.0, 0.0, "wood",    0.55, 0.70),
-    "flame":       ("FFB84D", .40, 0.0, 5.5, None,      0.00, 1.00),
-    "kolam":       ("FFFFFF", .85, 0.0, 0.0, "kolam",   0.00, 1.00),
+    "stone":       ("C7A47B", .90, 0.0, 0.0, "stone",   0.38, 0.35),
+    "stone_light": ("DCC39E", .86, 0.0, 0.0, "stone",   0.52, 0.35),
+    "stone_dark":  ("9A7856", .92, 0.0, 0.0, "stone",   0.52, 0.35),
+    "floor":       ("B59571", .80, 0.0, 0.0, "floor",   0.25, 0.35),
+    "ivory":       ("EAE0CC", .84, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "maroon":      ("681E2B", .70, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "terracotta":  ("943A2E", .82, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "sage":        ("3E6A65", .84, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "ochre":       ("BE8A3C", .82, 0.0, 0.0, "plaster", 1.00, 0.45),
+    "gold":        ("C49A4E", .34, .85, 0.0, "brass",   0.40, 0.80),
+    "brass":       ("B88838", .32, .88, 0.0, "brass",   0.30, 0.80),
+    "wood":        ("3E1E16", .58, 0.0, 0.0, "wood",    0.35, 0.55),
+    "jasmine":     ("F2ECE0", .74, 0.0, .02, None,      0.00, 1.00),
+    "marigold":    ("DA7A1C", .72, 0.0, .01, None,      0.00, 1.00),
+    "marigold_y":  ("DFB028", .72, 0.0, .01, None,      0.00, 1.00),
+    "rose":        ("9E2438", .70, 0.0, 0.0, None,      0.00, 1.00),
+    "leaf":        ("4C7630", .54, 0.0, 0.0, "leaf",    0.15, 1.00),
+    "trunk":       ("6B4E34", .88, 0.0, 0.0, "wood",    0.55, 0.70),
+    "flame":       ("FFB448", .40, 0.0, 5.0, None,      0.00, 1.00),
+    "kolam":       ("FFFFFF", .86, 0.0, 0.0, "kolam",   0.00, 1.00),
 }
 MATS = {}
 TEX_PATHS = {}
@@ -191,13 +191,18 @@ class Mesh:
         self.poly([a[0], a[-1], b[-1], b[0]], mat)
 
     def blob(self, x, y, z, r, mat):
-        """Rounded 12-triangle flower cluster (smoother than octahedron, still lightweight)."""
+        """Smooth rounded 2-ring floral cluster (8-seg, 32 tris, smooth normals)."""
         t, b = (x, y + r * 0.95, z), (x, y - r * 0.95, z)
-        ring = [(x + r * math.cos(2 * math.pi * i / 6), y, z + r * math.sin(2 * math.pi * i / 6)) for i in range(6)]
-        for i in range(6):
-            a, c = ring[i], ring[(i + 1) % 6]
-            self.poly([a, c, t], mat, True)
-            self.poly([c, a, b], mat, True)
+        seg = 8
+        r_mid = r * 0.72
+        y_off = r * 0.52
+        top_ring = [(x + r_mid * math.cos(2 * math.pi * i / seg), y + y_off, z + r_mid * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+        bot_ring = [(x + r_mid * math.cos(2 * math.pi * i / seg), y - y_off, z + r_mid * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+        for i in range(seg):
+            j = (i + 1) % seg
+            self.poly([top_ring[i], top_ring[j], t], mat, True)
+            self.poly([bot_ring[i], bot_ring[j], top_ring[j], top_ring[i]], mat, True)
+            self.poly([bot_ring[j], bot_ring[i], b], mat, True)
 
     def data(self, name):
         me = bpy.data.meshes.new(name)
@@ -284,11 +289,11 @@ def lamp_mesh():
         (.13, .46), (.065, .60), (.06, 1.02), (.13, 1.14), (.065, 1.28),
         (.32, 1.42), (.35, 1.50), (.11, 1.53), (.05, 1.72), (.12, 1.82),
         (.04, 1.90), (.01, 2.00)
-    ], "brass", 16)
+    ], "brass", 20)
     for i in range(5):
         a = 2 * math.pi * i / 5
         x, z = .30 * math.cos(a), .30 * math.sin(a)
-        m.lathe(x, 1.5, z, [(.022, 0), (.045, .055), (.028, .11), (.004, .19)], "flame", 8)
+        m.lathe(x, 1.5, z, [(.022, 0), (.045, .055), (.028, .11), (.004, .19)], "flame", 10)
     return m.data("lamp")
 
 
@@ -322,7 +327,7 @@ def pillar_mesh():
 def kalasam(m, x, y, z, s=1.0):
     m.lathe(x, y, z, [(r * s, h * s) for r, h in
                       [(.16, 0), (.10, .10), (.28, .34), (.22, .52), (.08, .60), (.15, .72),
-                       (.05, .84), (.01, 1.12)]], "gold", 14)
+                       (.05, .84), (.01, 1.12)]], "gold", 20)
 
 
 def gopuram(m, z, base_y, width, depth, tiers, tier_h):
@@ -445,9 +450,9 @@ def banana(m, x, z, s=1.0):
 
 
 def kolam(m, x, y, z, r):
-    """Traditional rice-flour & turmeric kolam decal quad."""
-    pts = [(x - r, y + .004, z + r), (x + r, y + .004, z + r),
-           (x + r, y + .004, z - r), (x - r, y + .004, z - r)]
+    """Traditional rice-flour & turmeric kolam decal quad, flush with stone paving."""
+    pts = [(x - r, y + .0015, z + r), (x + r, y + .0015, z + r),
+           (x + r, y + .0015, z - r), (x - r, y + .0015, z - r)]
     m.poly(pts, "kolam", False, [(0, 0), (1, 0), (1, 1), (0, 1)])
 
 
@@ -482,7 +487,7 @@ def build_entrance():
             if i % 3 == 0:
                 m.vault(x, 3.7, 0, .6, .5, .42, "terracotta", "gold", 8)
         banana(m, s * 3.7, 4.3, 1.15)
-    kolam(m, 0, .0, 8.2, 1.75)
+    kolam(m, 0, -.035, 8.2, 1.75)
     obj("GateTemple", m.data("gate_temple"))
 
     for side, name in ((-1, "DoorL"), (1, "DoorR")):
@@ -549,7 +554,7 @@ def build_interior():
     for x in (-9.5, 9.5):
         for z in (-45, -57, -63):
             banana(m, x + random.uniform(-.6, .6), z, 1.35)
-    kolam(m, 0, .0, -43.6, 1.65)
+    kolam(m, 0, -.02, -43.6, 1.65)
 
     # mandap, centred at z -52
     cz = -52
@@ -558,7 +563,7 @@ def build_interior():
     m.bevel_box(0, .50, cz, 7.8, .20, 6.8, "maroon", .02)
     m.bevel_box(0, .70, cz, 7.4, .04, 6.4, "stone_light", .01)
     for i in range(3):
-        m.bevel_box(0, 0, cz + 4.9 - i * .32, 3.0, .24 * (i + 1) - .02, .34, "stone_light", .02)
+        m.bevel_box(0, 0, cz + 4.9 - i * .32, 3.0, .24 * (i + 1) - .02, .32, "stone_light", .02)
     posts = [(x, z) for x in (-3.15, 3.15) for z in (cz + 2.65, cz - 2.65)]
     for x, z in posts:
         m.bevel_box(x, .72, z, .66, .50, .66, "gold", .02)
