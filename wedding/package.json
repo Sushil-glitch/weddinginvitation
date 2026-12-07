@@ -1,0 +1,32 @@
+{
+  "name": "abishek-weds-abinaya",
+  "version": "1.0.0",
+  "description": "Scroll-driven 3D wedding invitation",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "assets:build": "python3 blender/build_temple.py && npm run assets:compress",
+    "assets:compress": "gltf-transform meshopt public/models/entrance.glb public/models/entrance.glb --level medium && gltf-transform meshopt public/models/interior.glb public/models/interior.glb --level medium",
+    "test:clearance": "node scripts/clearance.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "motion": "^14.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/mulish": "^5.3.0",
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@gltf-transform/cli": "^4.5.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.1"
+  },
+  "private": true,
+  "type": "module"
+}
